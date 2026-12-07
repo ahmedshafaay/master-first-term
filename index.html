@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Mr / Ahmed Shafaay — Master's First Term</title>
+<meta name="description" content="Private revision site.">
+<meta name="theme-color" content="#0d2033">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230e8f86'/%3E%3Ctext x='32' y='44' font-family='Arial,Helvetica' font-size='27' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EAS%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="lockbody">
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#/">
+      <span class="brand-mark">AS</span>
+      <span class="brand-txt">
+        <span class="brand-name">Mr / Ahmed Shafaay</span>
+        <span class="brand-sub">Master's Degree · First Term 2026/2027</span>
+      </span>
+    </a>
+  </div>
+</header>
+
+<main class="lockwrap">
+  <form class="lockcard" id="lockform" autocomplete="off" novalidate>
+    <div class="lockbadge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="10.5" width="16" height="10.5" rx="2.6"/><path d="M8 10.5V7.4A4 4 0 0 1 16 7.4v3.1"/><path d="M12 15v2.4"/>
+      </svg>
+    </div>
+    <h1>الموقع ده خاص</h1>
+    <p class="locksub">اكتب الباسورد اللي وصلك عشان تفتح المذاكرة.</p>
+
+    <label class="locklabel" for="pw">الباسورد</label>
+    <div class="lockfield">
+      <input id="pw" name="pw" type="password" inputmode="latin" autocomplete="current-password"
+             autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="••••••••••" required>
+      <button type="button" class="eyes" id="eyes" aria-label="إظهار الباسورد">إظهار</button>
+    </div>
+
+    <div class="lockerr" id="err" role="alert" aria-live="polite"></div>
+    <button class="lockbtn" id="go" type="submit">دخول</button>
+    <p class="lockfoot">مش عارف الباسورد؟ كلّم مستر أحمد.</p>
+  </form>
+</main>
+
+<script src="assets/lock.js"></script>
+<script>
+(function () {
+  'use strict';
+  var KEYS_URL = 'assets/keys.json';
+  var BUNDLE_URL = 'assets/bundle.enc';
+
+  var form = document.getElementById('lockform');
+  var pw = document.getElementById('pw');
+  var eyes = document.getElementById('eyes');
+  var err = document.getElementById('err');
+  var go = document.getElementById('go');
+
+  function nextHash() {
+    var q = new URLSearchParams(location.search).get('next') || '';
+    return /^#\//.test(q) ? q : '';
+  }
+  function say(msg) { err.textContent = msg; err.classList.add('show'); }
+  function hush() { err.textContent = ''; err.classList.remove('show'); }
+
+  if (!(window.crypto && window.crypto.subtle)) {
+    say('المتصفح ده مش بيدعم فتح الموقع المشفّر. جرّب تحدّث المتصفح أو افتح اللينك من كروم أو سفاري.');
+    go.disabled = true;
+    return;
+  }
+
+  // Already unlocked in this browser today: go straight in.
+  if (MFT.readSession()) { location.replace('app.html' + nextHash()); return; }
+
+  eyes.addEventListener('click', function () {
+    var shown = pw.type === 'text';
+    pw.type = shown ? 'password' : 'text';
+    eyes.classList.toggle('on', !shown);
+    eyes.textContent = shown ? 'إظهار' : 'إخفاء';
+    pw.focus();
+  });
+
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    hush();
+    var typed = pw.value;
+    if (!MFT.norm(typed)) { say('اكتب الباسورد الأول.'); pw.focus(); return; }
+    go.disabled = true;
+    go.innerHTML = '<span class="spin"></span>بيفتح…';
+    var started = Date.now();
+    try {
+      var res = await MFT.login(KEYS_URL, BUNDLE_URL, typed);
+      if (!res.ok) {
+        say('الباسورد غلط. اتأكد من الحروف والأرقام وجرّب تاني.');
+        pw.focus();
+        return;
+      }
+      MFT.writeSession(res.key);
+      location.replace('app.html' + nextHash());
+    } catch (e) {
+      say('حصلت مشكلة في الاتصال. اتأكد من النت وجرّب تاني.');
+      if (window.console) console.error(e);
+    } finally {
+      go.disabled = false;
+      go.textContent = 'دخول';
+      if (window.console && Date.now() - started > 0) console.info('unlock ms', Date.now() - started);
+    }
+  });
+
+  pw.focus();
+})();
+</script>
+</body>
+</html>
